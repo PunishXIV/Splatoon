@@ -1615,6 +1615,10 @@ internal unsafe partial class CGui
             {
                 ImGui.SetClipboardText(JsonConvert.SerializeObject(new Vector3(x, z, y)));
             }
+            if(ImGuiEx.HoveredAndClicked(btn: ImGuiMouseButton.Right))
+            {
+                Copy($"new Vector3({x}f, {z}f, {y}f)");
+            }
             ImGuiEx.Tooltip("Copy".Loc());
             ImGui.SameLine(0, 2);
             if(ImGuiEx.IconButton(FontAwesomeIcon.Paste))

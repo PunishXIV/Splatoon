@@ -1,15 +1,18 @@
 ﻿using ECommons.CSExtensions;
 using ECommons.Hooks;
+using ECommons.Numeric;
 using FFXIVClientStructs.FFXIV.Client.Game.Event;
 using FFXIVClientStructs.FFXIV.Client.Game.InstanceContent;
 using FFXIVClientStructs.Interop;
 using Lumina.Excel.Sheets;
 using Splatoon.Memory;
+using Splatoon.Modules;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using TerraFX.Interop.Windows;
 
 namespace Splatoon.Gui.Tabs;
 
@@ -25,7 +28,7 @@ internal static unsafe class TabMapEffect
     public static List<SavedEffectList> SavedEffects = [];
     public static void Draw()
     {
-        var cd = EventFramework.Instance()->GetInstanceContentDirector();
+        var cd = EventFramework.Instance()->GetContentDirector();
         if(cd == null || cd->MapEffects == null)
         {
             ImGuiEx.Text($"Content director is not available");
@@ -63,6 +66,7 @@ internal static unsafe class TabMapEffect
                 }
             });
             var tt = TerritoryType.GetRef(Player.Territory).ValueNullable?.Bg.ToString() ?? "";
+            var effects = MapEffectResolver.GetZoneSlots(Player.Territory); ;
             if(ImGuiEx.BeginDefaultTable("Effects", ["Effect ID", "State", "Last call", "Call"]))
             {
                 for(var i = 0; i < cd->MapEffects->Items.Length; i++)
@@ -78,7 +82,7 @@ internal static unsafe class TabMapEffect
                     ImGui.TableNextColumn();
                     if(MapEffectProcessor.History.TryGetValue((uint)i, out var ret))
                     {
-                        ImGuiEx.TextV($"{ret.Param1}");
+                        ImGuiEx.TextV($"{ret.Param1} / {ret.Param2}");
                     }
 
                     ImGui.TableNextColumn();
@@ -86,10 +90,17 @@ internal static unsafe class TabMapEffect
                     ref var inp1 = ref Ref<uint>.Get($"EffectEdit1{i}");
                     ImGui.SetNextItemWidth(100f);
                     ImGuiEx.InputHex($"##eff1{i}", ref inp1);
+                    ImGuiEx.DragDropRepopulate("Eff1R", inp1, ref inp1);
                     ImGui.SameLine();
-                    if(ImGuiEx.IconButton(FontAwesomeIcon.Check, "Apply2"))
+
+                    ref var inp2 = ref Ref<uint>.Get($"EffectEdit2{i}");
+                    ImGui.SetNextItemWidth(100f);
+                    ImGuiEx.InputHex($"##eff2{i}", ref inp2);
+                    ImGuiEx.DragDropRepopulate("Eff2R", inp2, ref inp2);
+                    ImGui.SameLine();
+                    if(ImGuiEx.IconButton(FontAwesomeIcon.Check, "Apply2", enabled:inp1 != 0 && inp2  != 0))
                     {
-                        MapEffect.Delegate((ContentDirector*)cd, (uint)i, (ushort)inp1, (ushort)((ushort)inp1 * 2));
+                        MapEffect.Delegate((ContentDirector*)cd, (uint)i, (ushort)inp1, (ushort)((ushort)inp2));
                     }
                     if(tt != "")
                     {
@@ -101,6 +112,8 @@ internal static unsafe class TabMapEffect
                         {
                             dict[(uint)i] = name;
                         }
+                        ImGui.SameLine();
+                        ImGuiEx.TextV($"{effects.SafeSelect(i)?.SgbName}");
                     }
 
                     ImGui.PopID();

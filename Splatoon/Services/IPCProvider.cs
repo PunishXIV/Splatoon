@@ -6,6 +6,7 @@ using Splatoon.SplatoonScripting.Priority;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using TerraFX.Interop.Windows;
 
 namespace Splatoon.Services;
 
@@ -31,5 +32,17 @@ internal class IPCProvider
             }
         }
         return RolePosition.Not_Selected;
+    }
+
+    [EzIPC]
+    public void DisplayAttentionWindowLineAction(string title, Action action)
+    {
+        S.AttentionOverlayWindow.ActionQueueCommand.Add(new(title, action, true));
+    }
+
+    [EzIPC]
+    public void DisplayAttentionWindowLineText(string title, string text)
+    {
+        DisplayAttentionWindowLineAction(title, () => ImGuiEx.Text(text));
     }
 }

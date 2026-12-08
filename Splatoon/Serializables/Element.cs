@@ -249,7 +249,7 @@ public class Element
     [DefaultValue(false)] public bool EnablePointerLine = false;
     public PointerLineStyle PointerLineStyle = new();
 
-    internal float CastFractionOverride = 0f;
+    public float CastFractionOverride = 0f;
 
     public bool ShouldSerializePointerLineStyle() => EnablePointerLine;
     public bool ShouldSerializeRotationOverrideFaceModePlaceholders() => RotationOverrideFaceMode && RotationOverrideFaceModePlaceholders.Count > 0;

@@ -135,7 +135,7 @@ internal partial class CGui
                     ImGui.SameLine();
                     ImGui.SetNextItemWidth(100f);
                     ImGuiEx.SliderInt("Num rows", ref this.DemoRows, 1, 8);
-                    S.AttentionOverlayWindow.Title = "Attention window";
+                    var title = "Attention window";
                     $"""
                         Configure this window so it does not interferes with UI.
                         Current size: {S.AttentionOverlayWindow.TableSize:F0}
@@ -145,7 +145,7 @@ internal partial class CGui
                         In auctor venenatis sodales. 
                         Fusce venenatis pharetra purus vel pharetra. 
                         Interdum et malesuada fames ac ante ipsum primis in faucibus.
-                    """.Split("\n").Take(this.DemoRows).Each(x => S.AttentionOverlayWindow.ActionQueueCommand.Add((() => ImGuiEx.Text(x), true)));
+                    """.Split("\n").Take(this.DemoRows).Each(x => S.AttentionOverlayWindow.ActionQueueCommand.Add(new(title, () => ImGuiEx.Text(x), true)));
                 }
                 ImGuiEx.Text("Window screen position:");
                 ImGui.Indent();

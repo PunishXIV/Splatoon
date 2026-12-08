@@ -27,7 +27,7 @@ public unsafe class ActionEffectTest : SplatoonScript
         if(set.Source is IPlayerCharacter pc)
         {
             PluginLog.Information($"""
-                Cast
+                Cast {set.Action?.Name}
                 type: {set.Header.ActionType} @ id: {set.Header.ActionID}
                 """);
         }

@@ -520,8 +520,8 @@ public unsafe class Controller
     public void DisplayAttentionWindowLine(Action action)
     {
         if(P.Config.DisabledAttentionWindowScripts.Contains(Script.InternalData.FullName)) return;
-        S.AttentionOverlayWindow.Title = this.Script.InternalData.Name.Replace("_", " ") ?? "";
-        S.AttentionOverlayWindow.ActionQueueCommand.Add((action, true));
+        var title = this.Script.InternalData.Name.Replace("_", " ") ?? "";
+        S.AttentionOverlayWindow.ActionQueueCommand.Add(new(title, action, true));
     }
 
     /// <summary>
@@ -564,6 +564,13 @@ public unsafe class Controller
         DisplayAttentionWindowLine(() => ImGuiEx.Text(color, text));
     }
 
+    public void DisplayAttentionWindowRaw(Action action)
+    {
+        if(P.Config.DisabledAttentionWindowScripts.Contains(Script.InternalData.FullName)) return;
+        var title = this.Script.InternalData.Name.Replace("_", " ") ?? "";
+        S.AttentionOverlayWindow.ActionQueueCommand.Add(new(title, action, false));
+    }
+
     /// <summary>
     /// Prefer <see cref="DisplayAttentionWindowLine(Action)"/> where possible. <br />
     /// Draws a raw action inside attention window. <br />
@@ -571,11 +578,10 @@ public unsafe class Controller
     /// Important: your action can be called multiple times. Do not put mutating calls here.<br />
     /// To keep window open, you must keep calling this function continuously. 
     /// </summary>
-    public void DisplayAttentionWindowRaw(Action action)
+    public void DisplayAttentionWindowRaw(string name, Action action)
     {
         if(P.Config.DisabledAttentionWindowScripts.Contains(Script.InternalData.FullName)) return;
-        S.AttentionOverlayWindow.Title = this.Script.InternalData.Name.Replace("_", " ") ?? "";
-        S.AttentionOverlayWindow.ActionQueueCommand.Add((action, false));
+        S.AttentionOverlayWindow.ActionQueueCommand.Add(new(name ?? "", action, false));
     }
 
     /// <summary>

@@ -10,10 +10,11 @@ using TerraFX.Interop.Windows;
 
 namespace Splatoon.Gui.Windows;
 
+public readonly record struct AttentionWindowCommand(string Title, Action Action, bool Centered);
+
 internal class AttentionOverlayWindow : Window, IDisposable
 {
     private long OpenedAt = 0;
-    public string Title = "";
     public Vector2 TableSize;
     private IFontHandle Font;
     static ImGuiWindowFlags SharedFlags = ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoBringToFrontOnFocus | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.AlwaysUseWindowPadding;
@@ -35,7 +36,7 @@ internal class AttentionOverlayWindow : Window, IDisposable
         RebuildFont();
     }
 
-    public List<(Action Action, bool Centered)> ActionQueueCommand = [];
+    public List<AttentionWindowCommand> ActionQueueCommand = [];
 
     private IDisposable FontDispose = null;
 
@@ -109,7 +110,6 @@ internal class AttentionOverlayWindow : Window, IDisposable
     public override void Draw()
     {
         var t = TimeSpan.FromMilliseconds(Environment.TickCount64 - OpenedAt);
-        var titleBar = $"{Title} [{(int)t.TotalMinutes:D2}:{t.Seconds:D2}]";
         var position = new Vector2(P.Config.AttentionBasePositionX switch
         {
             WindowBasePosition.Start => 0,
@@ -126,41 +126,51 @@ internal class AttentionOverlayWindow : Window, IDisposable
         var colWidth = 0f;
         if(ImGui.BeginTable("AttentionTable", 1, ImGuiTableFlags.NoSavedSettings | ImGuiTableFlags.SizingFixedFit))
         {
-            ImGui.TableNextRow();
-            ImGui.TableNextColumn();
-            ImGui.TableSetBgColor(ImGuiTableBgTarget.CellBg, Utils.BlendColors(bgColor, ImGui.GetStyle().Colors[(int)ImGuiCol.FrameBg].ToUint()));
-            ImGui.BeginGroup();
-            DrawCenteredRow(-1, () => ImGuiEx.Text(titleBar));
-            {
-                var c = ImGui.GetItemRectSize().X + ImGui.GetStyle().CellPadding.X;
-                if(c > colWidth) colWidth = c;
-            }
-            ImGui.EndGroup();
+            string? lastTitle = null;
             for(var i = 0; i < ActionQueueCommand.Count; i++)
             {
                 var x = ActionQueueCommand[i];
-                ImGui.TableNextRow();
-                ImGui.TableNextColumn();
-                ImGui.TableSetBgColor(ImGuiTableBgTarget.CellBg, bgColor);
-                ImGui.BeginGroup();
-                if(x.Centered)
+                if(x.Title != null)
                 {
-                    DrawCenteredRow(i, x.Action);
-                }
-                else
-                {
-                    try
+                    if(lastTitle != x.Title)
                     {
-                        x.Action();
-                    }
-                    catch(Exception e)
-                    {
-                        e.Log();
+                        lastTitle = x.Title;
+                        var title = $"{x.Title} [{(int)t.TotalMinutes:D2}:{t.Seconds:D2}]";
+                        ImGui.TableNextRow();
+                        ImGui.TableNextColumn();
+                        ImGui.TableSetBgColor(ImGuiTableBgTarget.CellBg, Utils.BlendColors(bgColor, ImGui.GetStyle().Colors[(int)ImGuiCol.FrameBg].ToUint()));
+                        ImGui.BeginGroup();
+                        DrawCenteredRow(i - 1000, () => ImGuiEx.Text(title));
+                        var c = ImGui.GetItemRectSize().X + ImGui.GetStyle().CellPadding.X;
+                        if(c > colWidth) colWidth = c;
+                        ImGui.EndGroup();
                     }
                 }
-                ImGui.EndGroup();
-                var c = ImGui.GetItemRectSize().X + ImGui.GetStyle().CellPadding.X;
-                if(c > colWidth) colWidth = c;
+
+                {
+                    ImGui.TableNextRow();
+                    ImGui.TableNextColumn();
+                    ImGui.TableSetBgColor(ImGuiTableBgTarget.CellBg, bgColor);
+                    ImGui.BeginGroup();
+                    if(x.Centered)
+                    {
+                        DrawCenteredRow(i, x.Action);
+                    }
+                    else
+                    {
+                        try
+                        {
+                            x.Action();
+                        }
+                        catch(Exception e)
+                        {
+                            e.Log();
+                        }
+                    }
+                    ImGui.EndGroup();
+                    var c = ImGui.GetItemRectSize().X + ImGui.GetStyle().CellPadding.X;
+                    if(c > colWidth) colWidth = c;
+                }
             }
             ImGui.EndTable();
             ImGui.SameLine(0, 0);

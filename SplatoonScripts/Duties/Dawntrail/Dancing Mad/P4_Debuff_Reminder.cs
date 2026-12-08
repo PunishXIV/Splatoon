@@ -33,7 +33,7 @@ namespace SplatoonScriptsOfficial.Duties.Dawntrail.Dancing_Mad;
 
 public class P4_Debuff_Reminder : SplatoonScript<P4_Debuff_Reminder.Config>
 {
-    public override Metadata Metadata { get; } = new(16, "NightmareXIV, mirage");
+    public override Metadata Metadata { get; } = new(17, "NightmareXIV, mirage");
     public override HashSet<uint>? ValidTerritories { get; } = [1363];
 
     private List<string> VfxLie = ["vfx/common/eff/z3oy_stlp6_c0c.avfx", "vfx/common/eff/z3oy_stlp4_c0c.avfx"];
@@ -41,6 +41,10 @@ public class P4_Debuff_Reminder : SplatoonScript<P4_Debuff_Reminder.Config>
     private record struct StatusInfo(uint objectId, uint statusId);
     private List<StatusInfo> FakeStatuses = [];
     Dictionary<(string, UIColor), List<string>> OtherInfoQueue = [];
+    private (bool StayIn, long ExpiresAt)? ServerChatFireDebuff;
+    private (bool StayIn, long ExpiresAt)? ServerChatWaterDebuff;
+    private readonly HashSet<uint> ServerChatBombPlayers = [];
+    private readonly List<(string Name, bool IsShort, bool IsLie)> ServerChatBombQueue = [];
     bool PhaseActive => Svc.Objects.Any(x => x.DataId == 18475 && x.IsTargetable);
 
     public class Debuffs
@@ -189,6 +193,11 @@ public class P4_Debuff_Reminder : SplatoonScript<P4_Debuff_Reminder.Config>
                 this.Print(x.Key.Item2, x.Key.Item1.Replace("$", x.Value.Print()));
             }
             OtherInfoQueue.Clear();
+        }
+
+        if(ServerChatBombQueue.Count > 0)
+        {
+            SendServerChatBombs();
         }
 
         if(BasePlayer.HasStatus([.. Debuffs.DebuffWhitewould, .. Debuffs.DebuffBlackwound], out var status))
@@ -348,6 +357,10 @@ public class P4_Debuff_Reminder : SplatoonScript<P4_Debuff_Reminder.Config>
         IsTruth.Clear();
         FakeStatuses.Clear();
         OtherInfoQueue.Clear();
+        ServerChatFireDebuff = null;
+        ServerChatWaterDebuff = null;
+        ServerChatBombPlayers.Clear();
+        ServerChatBombQueue.Clear();
         IsFakeBlowout = null;
         IsFakeLightning = null;
         FalseAnnounced = false;
@@ -458,6 +471,11 @@ public class P4_Debuff_Reminder : SplatoonScript<P4_Debuff_Reminder.Config>
                     {
                         Print(!IsLie ? (UIColor)557 : (UIColor)563, IsLie ? C.FireIsDonut.Get() : C.FireIsAOE.Get());
                     }
+                    if(!ServerChatFireDebuff.HasValue)
+                    {
+                        ServerChatFireDebuff = (IsLie, Environment.TickCount64 + (long)(Status.RemainingTime * 1000f));
+                        SendServerChatInOut();
+                    }
                 }
 
                 if(Debuffs.DebuffDonut.Contains(Status.StatusId))
@@ -466,9 +484,15 @@ public class P4_Debuff_Reminder : SplatoonScript<P4_Debuff_Reminder.Config>
                     {
                         Print(!IsLie ? (UIColor)553 : (UIColor)555, IsLie ? C.WaterIsAOE.Get() : C.WaterIsDonut.Get());
                     }
+                    if(!ServerChatWaterDebuff.HasValue)
+                    {
+                        ServerChatWaterDebuff = (!IsLie, Environment.TickCount64 + (long)(Status.RemainingTime * 1000f));
+                        SendServerChatInOut();
+                    }
                 }
             }
-            if(C.ShowOthers)
+            var showOtherCallouts = C.ShowOthers && C.OutputInChat;
+            if(showOtherCallouts || C.SendServerChat)
             {
                 void enqueue(UIColor color, string text, string name)
                 {
@@ -480,16 +504,26 @@ public class P4_Debuff_Reminder : SplatoonScript<P4_Debuff_Reminder.Config>
                 {
                     if(Status.RemainingTime > 60f)
                     {
-                        if(C.OutputInChat)
+                        if(showOtherCallouts)
                         {
                             enqueue(UIColor.Orange, C.Other_LongSpread.Get(), $"{pc.Name}");
+                        }
+                        if(C.SendServerChat)
+                        {
+                            var isSpread = Debuffs.DebuffSpread.Contains(Status.StatusId);
+                            SendMessageAntiDuplicate($"{(isSpread ? C.ServerChat_LongSpreadTrue : C.ServerChat_LongStackFalse).Get()}");
                         }
                     }
                     else
                     {
-                        if(C.OutputInChat)
+                        if(showOtherCallouts)
                         {
                             enqueue(UIColor.Orange, C.Other_ShortSpread.Get(), $"{pc.Name}");
+                        }
+                        if(C.SendServerChat)
+                        {
+                            var isSpread = Debuffs.DebuffSpread.Contains(Status.StatusId);
+                            SendMessageAntiDuplicate($"{(isSpread ? C.ServerChat_ShortSpreadTrue : C.ServerChat_ShortStackFalse).Get()}");
                         }
                     }
                 }
@@ -498,28 +532,90 @@ public class P4_Debuff_Reminder : SplatoonScript<P4_Debuff_Reminder.Config>
                 {
                     if(Status.RemainingTime > 65f)
                     {
-                        if(C.OutputInChat)
+                        if(showOtherCallouts)
                         {
                             enqueue(!IsLie?UIColor.Red:(UIColor)16, (IsLie ? C.Other_LongGazeInv.Get() : C.Other_LongGaze.Get()), $"{pc.Name}");
+                        }
+                        if(C.SendServerChat)
+                        {
+                            SendMessageAntiDuplicate($"{(IsLie ? C.ServerChat_LongGazeInv.Get() : C.ServerChat_LongGaze.Get())}");
                         }
                     }
                     else
                     {
-                        if(C.OutputInChat)
+                        if(showOtherCallouts)
                         {
                             enqueue(!IsLie ? UIColor.Red : (UIColor)16, (IsLie ? C.Other_ShortGazeInv.Get() : C.Other_ShortGaze.Get()), $"{pc.Name}");
+                        }
+                        if(C.SendServerChat)
+                        {
+                            SendMessageAntiDuplicate($"{(IsLie ? C.ServerChat_ShortGazeInv.Get() : C.ServerChat_ShortGaze.Get())}");
                         }
                     }
                 }
 
                 if(Debuffs.DebuffDontMove.Contains(Status.StatusId))
                 {
-                    if(C.OutputInChat)
+                    if(showOtherCallouts)
                     {
                         enqueue(!IsLie ? UIColor.Yellow : (UIColor)506, (IsLie ? C.Other_AccelerationBombInv.Get() : C.Other_AccelerationBomb.Get()), $"{pc.Name}");
                     }
+                    if(C.SendServerChat && ServerChatBombPlayers.Add(sourceId))
+                    {
+                        ServerChatBombQueue.Add((pc.GetNameWithWorld(), Status.RemainingTime < 58f, IsLie));
+                    }
                 }
             }
+        }
+    }
+
+    private void SendServerChatInOut()
+    {
+        if(C.SendServerChat && ServerChatFireDebuff.HasValue && ServerChatWaterDebuff.HasValue)
+        {
+            var fire = ServerChatFireDebuff.Value;
+            var water = ServerChatWaterDebuff.Value;
+            var (firstIn, secondIn) = fire.ExpiresAt <= water.ExpiresAt
+                ? (fire.StayIn, water.StayIn)
+                : (water.StayIn, fire.StayIn);
+            var message = firstIn
+                ? (secondIn ? C.ServerChat_InThenIn : C.ServerChat_InThenOut)
+                : (secondIn ? C.ServerChat_OutThenIn : C.ServerChat_OutThenOut);
+            SendMessageAntiDuplicate(message.Get());
+        }
+    }
+
+    private void SendServerChatBombs()
+    {
+        if(C.SendServerChat && C.SendServerChatAccel)
+        {
+            foreach(var group in ServerChatBombQueue.GroupBy(x => (x.IsShort, x.IsLie)))
+            {
+                var (isShort, isLie) = group.Key;
+                var message = isShort
+                    ? (isLie ? C.ServerChat_ShortBombFalse : C.ServerChat_ShortBombTrue)
+                    : (isLie ? C.ServerChat_LongBombFalse : C.ServerChat_LongBombTrue);
+                var text = message.Get();
+                if(!string.IsNullOrWhiteSpace(text))
+                {
+                    text = $"{text}: {string.Join(", ", group.Select(x => x.Name))}";
+                }
+                SendMessageAntiDuplicate(text);
+            }
+        }
+        ServerChatBombQueue.Clear();
+    }
+
+    public void SendMessageAntiDuplicate(string message)
+    {
+        if(message.Trim().IsNullOrEmpty())
+        {
+            PluginLog.Warning($"[P4 debuff reminder] message was empty");
+            return;
+        }
+        if(FrameThrottler.Throttle($"Send_{message}", 20))
+        {
+            Controller.DangerousEnqueueCommand($"/p {message}", C.SendServerChatTest);
         }
     }
 
@@ -718,6 +814,115 @@ public class P4_Debuff_Reminder : SplatoonScript<P4_Debuff_Reminder.Config>
             ImGuiEx.Text("Final positions - outside both attacks");
         }
 
+        ImGui.Separator();
+        ImGuiEx.TextWrapped(EColor.RedBright, $"The following settings let you send messages to PARTY CHAT automatically. ONLY enable them with people you TRUST. This feature is in ALPHA TESTING and may be unstable yet.");
+
+        ImGui.Checkbox("Send callouts to party chat", ref C.SendServerChat);
+        ImGui.Checkbox("Send individual acceleration bomb callouts (WILL OUT YOU AS SPLATOON USER IMMEDIATELY)", ref C.SendServerChatAccel);
+        ImGui.Checkbox("Test mode (don't actually send, only print)", ref C.SendServerChatTest);
+
+        ImGuiEx.Text("Configure messages:");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_LongGaze.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Long gaze (away)");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_LongGazeInv.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Long gaze (at)");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_ShortGaze.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Short gaze (away)");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_ShortGazeInv.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Short gaze (at)");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_LongSpreadTrue.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Long spread/stack (true)");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_LongStackFalse.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Long spread/stack (false)");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_ShortSpreadTrue.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Short spread/stack (true)");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_ShortStackFalse.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Short spread/stack (false)");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_LongBombTrue.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Long acceleration bomb (don't move)");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_LongBombFalse.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Long acceleration bomb (move)");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_ShortBombTrue.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Short acceleration bomb (don't move)");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_ShortBombFalse.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Short acceleration bomb (move)");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_InThenOut.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Fire/water - in then out");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_OutThenIn.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Fire/water - out then in");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_InThenIn.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Fire/water - in then in");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_OutThenOut.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Fire/water - out then out");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_Final_InBoth.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Final positions - in both attacks");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_Final_InCone.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Final positions - in cone only");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_Final_InLightning.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Final positions - in lightning strike only");
+
+        ImGui.SetNextItemWidth(200f);
+        C.ServerChat_Final_OutBoth.ImGuiEditNoDefault();
+        ImGui.SameLine();
+        ImGuiEx.Text("Final positions - outside both attacks");
+
         if(ImGui.CollapsingHeader("Debug"))
         {
             ImGuiEx.Checkbox("IsFakeBlowout", ref this.IsFakeBlowout);
@@ -813,6 +1018,38 @@ public class P4_Debuff_Reminder : SplatoonScript<P4_Debuff_Reminder.Config>
         public InternationalString Final_OutBoth = new(en: "> STAND: OUT BOTH");
 
         public bool ShowOthers = false;
+        public bool SendServerChat = false;
+        public bool SendServerChatTest = false;
+
+        public InternationalString ServerChat_LongGaze = new(en: "Long gaze is TRUE (Look Away)");
+        public InternationalString ServerChat_LongGazeInv = new(en: "Long gaze is FALSE (Look At It)");
+        public InternationalString ServerChat_ShortGaze = new(en: "Short gaze is TRUE (Look Away)");
+        public InternationalString ServerChat_ShortGazeInv = new(en: "Short gaze is FALSE (Look At It)");
+
+
+        public InternationalString ServerChat_LongSpreadTrue = new(en: "Long Spread/Stack are TRUE");
+        public InternationalString ServerChat_LongStackFalse = new(en: "Long Spread/Stack are FALSE");
+        public InternationalString ServerChat_ShortSpreadTrue = new(en: "Short Spread/Stack are TRUE");
+        public InternationalString ServerChat_ShortStackFalse = new(en: "Short Spread/Stack are FALSE");
+
+        public InternationalString ServerChat_LongBombTrue = new(en: "Long Acceleration bomb is TRUE (DON'T move)");
+        public InternationalString ServerChat_LongBombFalse = new(en: "Long Acceleration bomb is FALSE (MOVE)");
+        public InternationalString ServerChat_ShortBombTrue = new(en: "Short Acceleration bomb is TRUE (DON'T move)");
+        public InternationalString ServerChat_ShortBombFalse = new(en: "Short Acceleration bomb is FALSE (MOVE)");
+
+        public InternationalString ServerChat_InThenOut = new(en: "Final: In then Out");
+        public InternationalString ServerChat_OutThenIn = new(en: "Final: Out then In");
+        public InternationalString ServerChat_InThenIn = new(en: "Final: In then In");
+        public InternationalString ServerChat_OutThenOut = new(en: "Final: Out then Out");
+
+        public InternationalString ServerChat_Final_InCone = new(en: "IN CONE");
+        public InternationalString ServerChat_Final_InLightning = new(en: "IN LIGHTNING");
+        public InternationalString ServerChat_Final_InBoth = new(en: "IN BOTH");
+        public InternationalString ServerChat_Final_OutBoth = new(en: "OUT BOTH");
+
+        public bool SendServerChatAccel = false;
+        //bomb timing > 58s = long
+
     }
 
     bool? IsFakeBlowout;
@@ -854,6 +1091,17 @@ public class P4_Debuff_Reminder : SplatoonScript<P4_Debuff_Reminder.Config>
                 if(C.OutputInChat)
                 {
                     Print(UIColor.Pink, str.Get()); 
+                }
+                if(C.SendServerChat)
+                {
+                    var str2 = (IsFakeLightning, IsFakeBlowout) switch
+                    {
+                        (true, true) => C.ServerChat_Final_InBoth,
+                        (true, false) => C.ServerChat_Final_InLightning,
+                        (false, true) => C.ServerChat_Final_InCone,
+                        (false, false) => C.ServerChat_Final_OutBoth,
+                    };
+                    this.SendMessageAntiDuplicate(str2.Get());
                 }
             }
         }

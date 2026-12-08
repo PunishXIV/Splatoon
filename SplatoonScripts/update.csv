@@ -62,6 +62,7 @@ SplatoonScriptsOfficial.Duties.Endwalker.Dragonsong_s_Reprise@P2_Sanctity_Of_The
 SplatoonScriptsOfficial.Duties.Endwalker.Dragonsong_s_Reprise@P5_Caster_Limit_Break,2,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Endwalker/Dragonsong's Reprise/P5 Caster Limit Break.cs
 SplatoonScriptsOfficial.Duties.Shadowbringers@E7S_Voidgates,1,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Shadowbringers/E7S Voidgates.cs
 SplatoonScriptsOfficial.Duties.Shadowbringers.The_Epic_Of_Alexander@TEA_P2_Nisi,3,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Shadowbringers/The Epic Of Alexander/TEA P2 Nisi.cs
+SplatoonScriptsOfficial.Duties.Shadowbringers.The_Epic_Of_Alexander@TEA_Auto_Dispel,1,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Shadowbringers/The Epic Of Alexander/TEA_Auto_Dispel.cs
 SplatoonScriptsOfficial.Duties.Shadowbringers.The_Epic_Of_Alexander@TEA_P3_Wormhole_Formation,4,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Shadowbringers/The Epic Of Alexander/TEA P3 Wormhole Formation.cs
 SplatoonScriptsOfficial.Duties.Shadowbringers.The_Epic_Of_Alexander@TEA_P4_Exatrines,1,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Shadowbringers/The Epic Of Alexander/TEA P4 Exatrines.cs
 SplatoonScriptsOfficial.Duties.Shadowbringers.The_Epic_Of_Alexander@TEA_P2_1211_Transition,6,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Shadowbringers/The Epic Of Alexander/TEA P2 1211 Transition.cs
@@ -177,7 +178,7 @@ SplatoonScriptsOfficial.Duties.Dawntrail.Dancing_Mad@P3_Target_Enforcer,3,https:
 SplaSim.SplatoonScripts.Duties.Dawntrail.DancingMadUltimate@P3_Earthquake,41,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Dawntrail/Dancing Mad/P3_Earthquake.cs
 SplatoonScriptsOfficial.Duties.Dawntrail.Dancing_Mad@P2_Trine_Effects,3,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Dawntrail/Dancing Mad/P2_Trine_Effects.cs
 SplatoonScriptsOfficial.Duties.Dawntrail.Dancing_Mad@P1_Graven3_FinalSpread,5,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Dawntrail/Dancing Mad/P1_Graven3_FinalSpread.cs
-SplatoonScriptsOfficial.Duties.Dawntrail.Dancing_Mad@P4_Debuff_Reminder,16,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Dawntrail/Dancing Mad/P4_Debuff_Reminder.cs
+SplatoonScriptsOfficial.Duties.Dawntrail.Dancing_Mad@P4_Debuff_Reminder,17,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Dawntrail/Dancing Mad/P4_Debuff_Reminder.cs
 SplatoonScriptsOfficial.Duties.Dawntrail.Dancing_Mad@P5_Celestriad,2,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Dawntrail/Dancing Mad/P5_Celestriad.cs
 SplatoonScriptsOfficial.Duties.Dawntrail.Dancing_Mad@P2_Missing_1238_4567_Pair,1,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Dawntrail/Dancing Mad/P2_Forsaken_Pattern/P2_Missing_1238_4567_Pair.cs
 SplatoonScriptsOfficial.Duties.Dawntrail.Dancing_Mad@P2_Misisng_KT_Alt,9,https://github.com/PunishXIV/Splatoon/raw/main/SplatoonScripts/Duties/Dawntrail/Dancing Mad/P2_Forsaken_Pattern/P2_Missing_KT_Alt.cs

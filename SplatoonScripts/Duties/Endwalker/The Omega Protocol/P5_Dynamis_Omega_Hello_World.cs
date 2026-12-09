@@ -18,7 +18,7 @@ namespace SplatoonScriptsOfficial.Duties.Endwalker.The_Omega_Protocol;
 public class P5_Dynamis_Omega_Hello_World : SplatoonScript
 {
     #region Metadata
-    public override Metadata Metadata { get; } = new(2, "mirage");
+    public override Metadata Metadata { get; } = new(3, "mirage");
     public override HashSet<uint>? ValidTerritories => [TerritoryTop];
     #endregion
 
@@ -302,8 +302,9 @@ public class P5_Dynamis_Omega_Hello_World : SplatoonScript
         if(!IsPhaseFive())
             return;
 
-        if(_state == ScriptState.None && castId == CastCodeDynamisOmega)
+        if(castId == CastCodeDynamisOmega)
         {
+            OnReset();
             _state = ScriptState.Wait;
             return;
         }

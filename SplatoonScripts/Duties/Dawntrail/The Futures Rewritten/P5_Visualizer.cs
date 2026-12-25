@@ -6,7 +6,6 @@ using ECommons.DalamudServices;
 using ECommons.GameFunctions;
 using ECommons.Hooks.ActionEffectTypes;
 using ECommons.MathHelpers;
-using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using Splatoon;
 using Splatoon.SplatoonScripting;
 using Splatoon.Utility;
@@ -21,7 +20,7 @@ public class P5_Visualizer : SplatoonScript
 {
     #region Metadata
 
-    public override Metadata? Metadata => new(1, "mirage");
+    public override Metadata? Metadata => new(2, "mirage");
     public override HashSet<uint>? ValidTerritories => [1238];
 
     #endregion
@@ -33,6 +32,8 @@ public class P5_Visualizer : SplatoonScript
     private const uint CastWingDark = 40233;
     private const uint HitLight = 40314;
     private const uint HitDark = 40315;
+    private const uint CastPolarizingA = 40316;
+    private const uint CastPolarizingB = 40234;
     private const uint CastWave = 40307;
     private const float FillIntensity = 0.5f;
 
@@ -108,10 +109,13 @@ public class P5_Visualizer : SplatoonScript
     {
         if(castId == CastAkhMorn)
             _akhCaster = source;
-        else if(castId == 40319)
-            ClearParadise();
         else if(castId is CastWingLight or CastWingDark)
-            BeginWing(castId, source);
+        {
+            if(_wingCast == 0)
+                BeginWing(castId, source);
+            else if(source != 0)
+                _wingSource = source;
+        }
         else if(castId == CastWave)
             RememberWave(source);
     }
@@ -122,18 +126,15 @@ public class P5_Visualizer : SplatoonScript
             return;
 
         var id = set.Action.Value.RowId;
-        if(id == CastWingDark && _wingCast == 0)
-            BeginWing(CastWingDark, set.Source?.EntityId ?? 0);
+        if(id is CastWingLight or CastWingDark && _wingCast == 0)
+            BeginWing(id, set.Source?.EntityId ?? 0);
         else if(_wingCast is CastWingLight or CastWingDark && id is HitLight or HitDark)
         {
             var end = _wingCast == CastWingLight ? HitDark : HitLight;
             if(id == end)
                 ClearParadise();
             else if(!_wingSecond)
-            {
                 _wingSecond = true;
-                _wingTarget = TopHate();
-            }
         }
         else if(id == CastAkhMorn)
         {
@@ -234,7 +235,7 @@ public class P5_Visualizer : SplatoonScript
         SetColor(LayoutPolarizing, "Left Line", light);
         SetColor(LayoutPolarizing, "Right Line", dark);
         var caster = C.ShowPolarizing
-            ? Svc.Objects.OfType<IBattleNpc>().FirstOrDefault(x => x.IsCasting(40316, 40234))
+            ? Svc.Objects.OfType<IBattleNpc>().FirstOrDefault(x => x.IsCasting(CastPolarizingA, CastPolarizingB))
             : null;
         ShowSides(LayoutPolarizing, caster != null, caster?.EntityId ?? 0, "R", "L", "Right Line", "Left Line");
     }
@@ -283,9 +284,16 @@ public class P5_Visualizer : SplatoonScript
     private static float NormalizeAngle(float degree)
         => (degree % 360f + 360f) % 360f;
 
-    // Shows the active wing pair. The circle follows the tether by itself.
+    // Shows the active wing pair. After the first hit, the cone follows Pandora's target.
     private void ShowParadise(uint light, uint dark)
     {
+        var target = PandoraTarget();
+        if(target == 0)
+            return;
+
+        if(_wingSecond)
+            _wingTarget = target;
+
         var active = C.ShowParadise && _wingCast != 0;
         var wingLight = active && _wingCast == CastWingLight;
         var wingDark = active && _wingCast == CastWingDark;
@@ -308,27 +316,15 @@ public class P5_Visualizer : SplatoonScript
         SetActor(LayoutParadise, $"{prefix} Cone", enabled ? _wingSource : 0);
     }
 
-    // Party member with the highest HUD enmity.
-    private static unsafe uint TopHate()
+    // Reads Pandora's current target. An empty id counts as missing.
+    private static uint PandoraTarget()
     {
-        var hud = AgentHUD.Instance();
-        if(hud == null)
+        var pandora = Svc.Objects.OfType<IBattleNpc>().FirstOrDefault(x => x.DataId == 17839);
+        if(pandora == null)
             return 0;
 
-        var span = hud->HudPartyMemberEnmity;
-        var limit = Math.Min(hud->PartyMemberCount, span.Length);
-        uint bestId = 0;
-        var best = int.MinValue;
-        for(var i = 0; i < limit; i++)
-        {
-            var entry = span[i];
-            if(entry.EntityId == 0 || entry.Enmity <= best)
-                continue;
-            best = entry.Enmity;
-            bestId = entry.EntityId;
-        }
-
-        return bestId;
+        var target = pandora.TargetObjectId;
+        return target is 0 or 0xE0000000 ? 0 : (uint)target;
     }
 
     // Places each queued band from its own timer.
@@ -399,13 +395,17 @@ public class P5_Visualizer : SplatoonScript
         _waves.Clear();
     }
 
-    // Starts one wing color on its caster. The first cone faces the current top hate.
+    // Starts the first cast. Its target stays at Pandora's target from this moment.
     private void BeginWing(uint castId, uint source)
     {
+        var target = PandoraTarget();
+        if(target == 0)
+            return;
+
         _wingCast = castId;
         _wingSource = source;
         _wingSecond = false;
-        _wingTarget = TopHate();
+        _wingTarget = target;
     }
 
     // Drops Paradise Regained back to idle.
